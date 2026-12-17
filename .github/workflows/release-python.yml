@@ -90,6 +90,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Publish
+        # twine attaches only the attestations named on its command line, so they are listed with the files.
         env:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
@@ -98,7 +99,8 @@ jobs:
           fi
           python -m pip install --disable-pip-version-check twine==7.0.0 pypi-attestations==0.0.32
           dists=(release/dist/*.whl release/dist/*.tar.gz)
-          # One publish attestation per file, signed with this workflow's identity (Sigstore).
+          # One publish attestation per file, signed with this workflow's identity (Sigstore), written
+          # beside it as <file>.publish.attestation.
           pypi-attestations sign "${dists[@]}"
           # Trusted publishing: the OIDC token of this job, for the audience PyPI asks, exchanged for
           # an upload token bound to this repository, this workflow and the environment pypi.
@@ -116,7 +118,7 @@ jobs:
           fi
           echo "::add-mask::$token"
           TWINE_USERNAME=__token__ TWINE_PASSWORD="$token" \
-            python -m twine upload --non-interactive --attestations "${dists[@]}"
+            python -m twine upload --non-interactive --attestations "${dists[@]}" release/dist/*.publish.attestation
           for i in 1 2 3 4 5 6; do
             if curl -fsS -o /dev/null "https://pypi.org/pypi/safesky-network/$VERSION/json"; then
               echo "safesky-network $VERSION is on PyPI"; exit 0

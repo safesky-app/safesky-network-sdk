@@ -16,7 +16,7 @@ from .link import LinkObserver, LinkState, LinkStatus, LinkSupervisionOptions
 from .models import (ADVISORY, AIRBORNE, GROUNDED, SENDABLE_TYPES, TYPE_CODES, Advisory, BatchResult, Position,
                      Refusal, SendResult, TrafficItem, TrafficResult)
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 __all__ = [
     "Client", "SANDBOX", "PRODUCTION", "Position", "TrafficItem", "Advisory", "SendResult", "BatchResult",

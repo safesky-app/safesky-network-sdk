@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1, 17 December 2026
+
+The first version on PyPI, the same library as 0.3.0: 0.3.0 was tagged but never reached PyPI, its publication stopped before the upload.
+
 ## 0.3.0, 17 December 2026
 
 First public version.
