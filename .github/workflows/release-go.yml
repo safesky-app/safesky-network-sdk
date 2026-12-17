@@ -1,0 +1,93 @@
+# Release of the Go library, second half: in the public mirror safesky-app/safesky-network-sdk.
+#
+# Started by the tag go/v<version> that the source repository pushes once the library passed its
+# gates there. For Go the tag is the publication: the module safesky-network.com/sdk/go is found
+# through the go-import tag that safesky-network.com serves at /sdk/go, and the Go proxy
+# (proxy.golang.org) keeps every version it fetches, forever. This workflow tests the tag again,
+# asks the proxy for the version so it is cached and recorded in the checksum database, uses it
+# from an empty module the way a developer does, and creates the GitHub release from the CHANGELOG
+# entry.
+#
+# This file is written by the source repository (sdk/.github/workflows/release-go.yml there):
+# never edit it in the mirror. See SafeSky-Network-API-Libraries-Release-SPEC-V1.md in the source
+# repository.
+name: Release Go
+
+on:
+  push:
+    tags: ['go/v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests on Go ${{ matrix.go }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        go: ['1.24', '1.26', '1.27']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - working-directory: go
+        run: |
+          go vet ./...
+          go test -race -count=1 ./...
+
+  publish:
+    name: Through the Go proxy
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27'
+          cache: false
+      - name: Release check
+        run: node tools/release.mjs check go --tag "$GITHUB_REF_NAME"
+      - name: The version on proxy.golang.org
+        run: |
+          version="${GITHUB_REF_NAME#go/}"
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if GOPROXY=https://proxy.golang.org GOFLAGS=-mod=mod go list -m -json "safesky-network.com/sdk/go@$version"; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::proxy.golang.org does not serve safesky-network.com/sdk/go@$version. Check that https://safesky-network.com/sdk/go?go-get=1 and https://safesky-network.com/sdk?go-get=1 carry the go-import tag of safesky-network.com/sdk (the website's public/sdk.html and public/sdk/go.html)."
+          exit 1
+      - name: Used from an empty module, through the proxy and the checksum database
+        run: tools/smoke-go.sh "${GITHUB_REF_NAME#go/v}"
+
+  github-release:
+    name: GitHub release
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # the GitHub release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#go/v}"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "the release $GITHUB_REF_NAME exists"; exit 0
+          fi
+          node tools/release.mjs notes go "$version" > "$RUNNER_TEMP/notes.md"
+          flags=""
+          case "$version" in *-*) flags="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false $flags \
+            --title "Go $version" --notes-file "$RUNNER_TEMP/notes.md"

@@ -1,0 +1,91 @@
+# Release of the C library (libssnet), second half: in the public mirror safesky-app/safesky-network-sdk.
+#
+# Started by the tag c/v<version> that the source repository pushes once the library passed its
+# gates there. The C library has no package registry: its release is the source tarball
+# safesky-network-c-<version>.tar.gz on the GitHub release, built from the tag, with its SHA-256
+# and a build provenance attestation (gh attestation verify). This workflow tests the tag again,
+# builds the tarball, installs it into an empty prefix and uses it through pkg-config, then
+# creates the release from the CHANGELOG entry.
+#
+# This file is written by the source repository (sdk/.github/workflows/release-c.yml there): never
+# edit it in the mirror. See SafeSky-Network-API-Libraries-Release-SPEC-V1.md in the source
+# repository.
+name: Release C
+
+on:
+  push:
+    tags: ['c/v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests, ${{ matrix.os }} ${{ matrix.cc }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, cc: gcc }
+          - { os: ubuntu-latest, cc: clang }
+          - { os: macos-latest, cc: clang }
+    env:
+      CC: ${{ matrix.cc }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: libcurl and zlib headers
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q libcurl4-openssl-dev zlib1g-dev
+      - working-directory: c
+        run: |
+          make test
+          make test examples SSN_WITH_CURL=1
+
+  release:
+    name: Source tarball and GitHub release
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write       # the GitHub release
+      id-token: write       # the build provenance attestation
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: libcurl headers and pkg-config
+        run: sudo apt-get update -q && sudo apt-get install -y -q libcurl4-openssl-dev pkg-config
+      - name: Release check
+        run: node tools/release.mjs check c --tag "$GITHUB_REF_NAME"
+      - name: Build the tarball, install it and use it through pkg-config
+        id: tarball
+        run: |
+          version="${GITHUB_REF_NAME#c/v}"
+          mkdir -p "$RUNNER_TEMP/release"
+          tarball="$RUNNER_TEMP/release/safesky-network-c-$version.tar.gz"
+          git archive --format=tar.gz --prefix="safesky-network-c-$version/" -o "$tarball" HEAD:c
+          tools/smoke-c.sh "$version" "$tarball"
+          (cd "$RUNNER_TEMP/release" && sha256sum "safesky-network-c-$version.tar.gz" > "safesky-network-c-$version.tar.gz.sha256")
+          node tools/release.mjs notes c "$version" > "$RUNNER_TEMP/notes.md"
+          {
+            echo "version=$version"
+            echo "tarball=$tarball"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ steps.tarball.outputs.tarball }}
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.tarball.outputs.version }}
+        run: |
+          files=("$RUNNER_TEMP"/release/*)
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          else
+            flags=""
+            case "$VERSION" in *-*) flags="--prerelease" ;; esac
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag --latest=false $flags \
+              --title "C $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          fi

@@ -1,0 +1,7 @@
+# Binaries built with go build in the examples
+/demo_circuit
+/live_check
+/examples/demo_circuit/demo_circuit
+/examples/live_check/live_check
+*.test
+*.out
