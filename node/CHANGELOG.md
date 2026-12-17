@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1, 17 December 2026
+
+* The package description on npm says what your app does with it: it publishes its position to the SafeSky Network and shows the traffic around it.
+
 ## 0.3.0, 17 December 2026
 
 First public version.

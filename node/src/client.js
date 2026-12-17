@@ -28,7 +28,7 @@ import {
 
 const log = debuglog('safesky-network');
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.3.1';
 
 /** Addresses per kind of key (specification 8.2 and 8.3). The prefix of the key picks one. */
 export const SANDBOX = Object.freeze({

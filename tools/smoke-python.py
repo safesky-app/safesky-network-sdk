@@ -8,9 +8,14 @@
 #
 #   python tools/smoke-python.py <version> <distribution> [<distribution> ...]
 #
+# <version> is the semantic version of the sources (1.0.0-rc.1). __version__ and the User-Agent
+# carry it as it is; the metadata carries its PEP 440 form (1.0.0rc1), which the build writes.
+#   python tools/smoke-python.py --pep440 <version>      prints that form
+#
 # Installing the sdist builds it, so it needs setuptools from the package index.
 
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -30,7 +35,7 @@ if USER_AGENT != "safesky-network-python/" + version:
 if safesky_network.__file__.startswith(sys.argv[2]):
     raise SystemExit("imported from the source tree, not from the installed package")
 meta = md.metadata("safesky-network")
-if meta["Version"] != version:
+if meta["Version"] != sys.argv[3]:
     raise SystemExit("metadata Version " + meta["Version"])
 if meta["License-Expression"] != "Apache-2.0":
     raise SystemExit("metadata License-Expression " + str(meta["License-Expression"]))
@@ -52,7 +57,19 @@ print("import ok: " + USER_AGENT)
 """
 
 
+def pep440(version):
+    """The PEP 440 form of a semantic version: 1.0.0 stays, 1.0.0-rc.1 becomes 1.0.0rc1."""
+    match = re.fullmatch(r"(\d+\.\d+\.\d+)(?:-(alpha|beta|rc)\.(\d+))?", version)
+    if not match:
+        raise SystemExit(f"{version}: PEP 440 has alpha.N, beta.N and rc.N prereleases only")
+    release, kind, number = match.groups()
+    return release + ({"alpha": "a", "beta": "b", "rc": "rc"}[kind] + number if kind else "")
+
+
 def main(argv):
+    if len(argv) == 2 and argv[0] == "--pep440":
+        print(pep440(argv[1]))
+        return 0
     if len(argv) < 2 or not all(os.path.isfile(d) for d in argv[1:]):
         print("usage: smoke-python.py <version> <distribution> [<distribution> ...]", file=sys.stderr)
         return 2
@@ -67,7 +84,7 @@ def main(argv):
             subprocess.run([python, "-m", "pip", "install", *quiet, dist], check=True)
             # Run from the empty folder, without PYTHONPATH, so only the installed package can be found.
             env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-            if subprocess.run([python, "-I", "-c", CHECK, version, source], cwd=home, env=env).returncode:
+            if subprocess.run([python, "-I", "-c", CHECK, version, source, pep440(version)], cwd=home, env=env).returncode:
                 print(f"{os.path.basename(dist)}: the installed package fails its check", file=sys.stderr)
                 return 1
             print(f"{os.path.basename(dist)}: installed and checked")

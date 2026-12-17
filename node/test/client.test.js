@@ -239,7 +239,7 @@ describe('client against local stand ins', () => {
     assert.equal(seen.json.status, 'AIRBORNE');
     assert.ok(Number.isInteger(seen.json.last_update));
     assert.equal(seen.headers['user-agent'], USER_AGENT);
-    assert.equal(seen.headers['user-agent'], 'safesky-network-node/0.3.0');
+    assert.equal(seen.headers['user-agent'], 'safesky-network-node/0.3.1');
     assert.equal(seen.headers['accept-encoding'], 'gzip');
     assert.equal(seen.headers.host, new URL(api.baseUrl).host);
   });

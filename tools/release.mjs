@@ -52,6 +52,9 @@ const LIBRARIES = {
       ['src/safesky_network/client.py', /USER_AGENT = "safesky-network-python\/([^"]+)"/],
       ['tests/test_client.py', /"safesky-network-python\/([^"]+)"/],
     ],
+    // The sources keep the semantic version; the build writes its PEP 440 form in the metadata and
+    // the file names (1.0.0-rc.1 becomes 1.0.0rc1). PEP 440 has alpha, beta and rc with a number only.
+    prerelease: { pattern: /^-(alpha|beta|rc)\.(0|[1-9]\d*)$/, rule: 'alpha.N, beta.N or rc.N (PEP 440 has no other prerelease)' },
   },
   java: {
     name: 'Java',
@@ -184,12 +187,18 @@ function unreleasedEntry(lib) {
   return lines.slice(start + 1, end).join('\n').trim();
 }
 
+function prereleaseAllowed(lib, v) {
+  const pre = SEMVER.exec(v)?.[4];
+  return !pre || !lib.prerelease || lib.prerelease.pattern.test(pre);
+}
+
 function check(lib, { tag, docs, allowUnreleased }) {
   const problems = [];
   const versions = readVersions(lib);
   const v = versions[0].version;
 
   if (!SEMVER.test(v)) problems.push(`version ${v} is not semantic (major.minor.patch)`);
+  else if (!prereleaseAllowed(lib, v)) problems.push(`version ${v}: a ${lib.name} prerelease must be ${lib.prerelease.rule}`);
   for (const { file, version: other } of versions.slice(1)) {
     if (other !== v) problems.push(`${file} says ${other}, ${versions[0].file} says ${v}`);
   }
@@ -245,6 +254,7 @@ function today() {
 
 function bump(lib, next) {
   if (!SEMVER.test(next)) throw new Failure(`${next} is not a semantic version`);
+  if (!prereleaseAllowed(lib, next)) throw new Failure(`${next}: a ${lib.name} prerelease must be ${lib.prerelease.rule}`);
   const current = version(lib);
   const files = new Map();
   for (const [file, pattern] of lib.sources) {
