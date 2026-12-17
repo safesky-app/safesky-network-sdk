@@ -1,0 +1,19 @@
+name: safesky_network
+description: "Client for the SafeSky Network API: your app or device publishes its position to the SafeSky Network and shows the traffic around it."
+version: 0.3.0
+documentation: https://developers.safesky-network.com/docs/libraries/dart
+repository: https://github.com/safesky-app/safesky-network-sdk/tree/main/dart
+issue_tracker: https://github.com/safesky-app/safesky-network-sdk/issues
+topics:
+  - aviation
+  - traffic
+  - flutter
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+# No runtime dependencies: SHA-256, HMAC-SHA256 and HKDF are implemented in lib/src/crypto.dart.
+dependencies: {}
+
+dev_dependencies:
+  test: ^1.24.6
