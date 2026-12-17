@@ -45,7 +45,7 @@ PRODUCTION = {"base_url": "https://api.safesky-network.com", "udp": ("udp.safesk
 MAX_BATCH = 500
 MAX_TRAFFIC_IDS = 50  # ids one traffic query may leave out (API: GET /v1/traffic, id)
 GZIP_ABOVE_BYTES = 1024
-USER_AGENT = "safesky-network-python/0.3.1"
+USER_AGENT = "safesky-network-python/0.3.2"
 
 
 def _ssl_context() -> ssl.SSLContext:

@@ -159,7 +159,7 @@ If the certificate of the API cannot be verified, your Python has no certificate
 PYTHONPATH=src python -m unittest discover -s tests
 ```
 
-The tests include the shared test vectors of the SafeSky Network API (`sdk/test-vectors`), which the API and every library pass, so they never disagree on a signature or a datagram. The link scenarios of `sdk/README.md` run in `tests/test_link.py` against a fake transport and a fake clock (`test_link_s1_quiet_link` and so on): no sleep for the backoff, no network. S10 does not apply: a datagram send on a Python socket never blocks.
+The tests include the shared test vectors of the SafeSky Network API (`test-vectors/`, at the root of the repository), which the API and every library pass, so they never disagree on a signature or a datagram. The link scenarios of the README at the root of the repository run in `tests/test_link.py` against a fake transport and a fake clock (`test_link_s1_quiet_link` and so on): no sleep for the backoff, no network. S10 does not apply: a datagram send on a Python socket never blocks.
 
 ## Safety
 

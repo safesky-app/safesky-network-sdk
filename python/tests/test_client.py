@@ -163,7 +163,7 @@ class ClientTests(unittest.TestCase):
         self.assertEqual("radius=5000", FakeApi.seen[0]["query"])
         self.assertEqual("MOTORPLANE", FakeApi.seen[0]["json"]["aircraft_type"])
         self.assertIsInstance(FakeApi.seen[0]["json"]["last_update"], int)
-        self.assertEqual("safesky-network-python/0.3.1", FakeApi.seen[0]["user_agent"])
+        self.assertEqual("safesky-network-python/0.3.2", FakeApi.seen[0]["user_agent"])
 
     def test_a_refusal_raises_with_its_reason_and_is_not_retried(self):
         FakeApi.scenario = [(422, {}, {"reason": "units", "field": "altitude", "message": "metres AMSL"})]
