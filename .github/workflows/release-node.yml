@@ -84,6 +84,15 @@ jobs:
           else
             npm publish "$TARBALL" --tag "$DIST_TAG" --access public --provenance
           fi
+          # npm may stage a version even after a plain publish (a new package does): then only a placeholder
+          # 0.0.0-stage is visible until a maintainer approves the version on npmjs.com with 2FA. Say so.
+          for i in 1 2 3 4 5 6; do
+            if [ "$(npm view "@safesky/network@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
+              echo "@safesky/network@$VERSION is on npm"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::warning::@safesky/network@$VERSION is not visible on npm: it is staged. A maintainer approves it on npmjs.com (Staged Packages) with 2FA, then checks npm view and npm audit signatures."
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

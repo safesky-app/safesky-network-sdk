@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "safesky-network"
+version = "0.3.0"
+description = "Client for the SafeSky Network API: send positions and receive the traffic around them over UDP or HTTPS."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "SafeSky SRL" }]
+keywords = ["aviation", "traffic", "safesky", "ads-l", "general aviation"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: Atmospheric Science",
+]
+
+[project.urls]
+Documentation = "https://developers.safesky-network.com/docs/libraries/python"
+Source = "https://github.com/safesky-app/safesky-network-sdk/tree/main/python"
+Issues = "https://github.com/safesky-app/safesky-network-sdk/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]

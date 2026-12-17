@@ -1,0 +1,153 @@
+# Release of the Python library, second half: in the public mirror safesky-app/safesky-network-sdk.
+#
+# Started by the tag python/v<version> that the source repository pushes once the library passed
+# its gates there. Tests again, builds the sdist and the wheel, installs each in an empty virtual
+# environment, then publishes safesky-network to PyPI through trusted publishing (OIDC, no stored
+# token) with a publish attestation for each file, and creates the GitHub release from the
+# CHANGELOG entry.
+#
+# Only GitHub's own actions run here. The OIDC exchange with PyPI and the attestations are done
+# with pinned tools (twine, pypi-attestations), the way PyPI documents trusted publishing for any
+# CI: an OIDC token for the audience PyPI gives, exchanged at /_/oidc/mint-token for an upload
+# token that lives 15 minutes and is masked in the log.
+#
+# This file is written by the source repository (sdk/.github/workflows/release-python.yml there):
+# never edit it in the mirror. The PyPI trusted publisher points at this file and at the
+# environment "pypi". See SafeSky-Network-API-Libraries-Release-SPEC-V1.md in the source repository.
+name: Release Python
+
+on:
+  push:
+    tags: ['python/v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests on Python ${{ matrix.python }}
+    # GitHub builds no Python 3.9 (past its end of life) for Ubuntu 26.04, the current ubuntu-latest.
+    runs-on: ${{ matrix.python == '3.9' && 'ubuntu-24.04' || 'ubuntu-latest' }}
+    strategy:
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - working-directory: python
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests
+
+  build:
+    name: Build and install test
+    needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Release check
+        run: node tools/release.mjs check python --tag "$GITHUB_REF_NAME"
+      - name: Build, check and install in empty virtual environments
+        id: build
+        run: |
+          version="${GITHUB_REF_NAME#python/v}"
+          python -m pip install --disable-pip-version-check build==1.6.1 twine==7.0.0
+          python -m build python --outdir "$RUNNER_TEMP/release/dist"
+          python -m twine check --strict "$RUNNER_TEMP"/release/dist/*
+          python tools/smoke-python.py "$version" "$RUNNER_TEMP"/release/dist/*
+          node tools/release.mjs notes python "$version" > "$RUNNER_TEMP/release/notes.md"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write   # trusted publishing and the attestations
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Publish
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if curl -fsS -o /dev/null "https://pypi.org/pypi/safesky-network/$VERSION/json"; then
+            echo "safesky-network $VERSION is already on PyPI"; exit 0
+          fi
+          python -m pip install --disable-pip-version-check twine==7.0.0 pypi-attestations==0.0.32
+          dists=(release/dist/*.whl release/dist/*.tar.gz)
+          # One publish attestation per file, signed with this workflow's identity (Sigstore).
+          pypi-attestations sign "${dists[@]}"
+          # Trusted publishing: the OIDC token of this job, for the audience PyPI asks, exchanged for
+          # an upload token bound to this repository, this workflow and the environment pypi.
+          audience=$(curl -fsS https://pypi.org/_/oidc/audience | python -c 'import json,sys; print(json.load(sys.stdin)["audience"])')
+          oidc=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$audience" | python -c 'import json,sys; print(json.load(sys.stdin)["value"])')
+          echo "::add-mask::$oidc"
+          answer=$(python -c 'import json,sys; print(json.dumps({"token": sys.argv[1]}))' "$oidc" \
+            | curl -sS -X POST -H 'Content-Type: application/json' --data @- https://pypi.org/_/oidc/mint-token)
+          token=$(printf '%s' "$answer" | python -c 'import json,sys; print(json.load(sys.stdin).get("token") or "")')
+          if [ -z "$token" ]; then
+            echo "::error::PyPI refused the trusted publishing exchange: $answer"
+            echo "The PyPI project safesky-network needs a trusted publisher: owner safesky-app, repository safesky-network-sdk, workflow release-python.yml, environment pypi."
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          TWINE_USERNAME=__token__ TWINE_PASSWORD="$token" \
+            python -m twine upload --non-interactive --attestations "${dists[@]}"
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS -o /dev/null "https://pypi.org/pypi/safesky-network/$VERSION/json"; then
+              echo "safesky-network $VERSION is on PyPI"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::warning::safesky-network $VERSION was uploaded but is not visible on PyPI yet"
+
+  github-release:
+    name: GitHub release
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # the GitHub release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          dists=("$RUNNER_TEMP"/release/dist/*)
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${dists[@]}" --clobber
+          else
+            flags=""
+            case "$VERSION" in *-*) flags="--prerelease" ;; esac
+            gh release create "$GITHUB_REF_NAME" "${dists[@]}" --verify-tag --latest=false $flags \
+              --title "Python $VERSION" --notes-file "$RUNNER_TEMP/release/notes.md"
+          fi

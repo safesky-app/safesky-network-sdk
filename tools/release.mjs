@@ -47,6 +47,8 @@ const LIBRARIES = {
     sources: [
       ['pyproject.toml', /^version = "([^"]+)"/m],
       ['src/safesky_network/__init__.py', /__version__ = "([^"]+)"/],
+      ['src/safesky_network/client.py', /USER_AGENT = "safesky-network-python\/([^"]+)"/],
+      ['tests/test_client.py', /"safesky-network-python\/([^"]+)"/],
     ],
   },
   java: {
