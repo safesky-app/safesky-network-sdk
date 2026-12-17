@@ -9,8 +9,8 @@ Client libraries of the SafeSky Network API, one folder per language, and the te
 | `kotlin/` | Kotlin/JVM, Android compatible (Java 8 bytecode) | Maven Central `app.safesky:safesky-network-kotlin` | `gradle test` | `gradle liveCheck --args="<key>"` |
 | `kotlin/android/` | Kotlin, Android 7 (API 24) and later: the platform layer on the Kotlin core | Maven Central `app.safesky:safesky-network-android` | `ANDROID_HOME=<sdk> gradle :android:test` | the Kotlin one |
 | `java/` | Java 11+ | Maven Central `app.safesky:safesky-network-java` | `mvn test` | `mvn -q package -DskipTests && java -cp target/classes examples/LiveCheck.java <key>` |
-| `swift/` | Swift, iOS 15, macOS 12, watchOS 8, tvOS 15 | Swift package `SafeSkyNetwork` | `swift test` | `swift run LiveCheck <key>` |
-| `dart/` | Dart 3, Flutter | pub.dev `safesky_network` | `dart pub get && dart test` | `dart run examples/live_check.dart <key>` |
+| `swift/` | Swift, iOS 15, macOS 12, watchOS 8, tvOS 15 | Swift package `SafeSkyNetwork`, published from its own repository, https://github.com/safesky-app/safesky-network-swift | `swift test` | `swift run LiveCheck <key>` |
+| `dart/` | Dart 3, Flutter | pub.dev `safesky_network` | `dart pub get && dart test` | `dart run example/live_check.dart <key>` |
 | `csharp/` | .NET 10 | NuGet `SafeSky.Network` | `dotnet run --project tests` | `dotnet run --project examples/LiveCheck -- <key>` |
 | `go/` | Go 1.24+ | module `safesky-network.com/sdk/go` | `go test ./...` | `go run ./examples/live_check <key>` |
 | `c/` | C99, `libssnet` (portable core without heap or OS, POSIX client, HTTPS through libcurl) | source release | `make test SSN_WITH_CURL=1` | `make examples SSN_WITH_CURL=1 && ./build/curl/live_check <key>` |

@@ -8,6 +8,7 @@
 //
 //   node tools/release.mjs list                          every library, its version and its tag
 //   node tools/release.mjs version <lib>                 the version of one library
+//   node tools/release.mjs tag <lib>                     the tag of that version (swift: v<version>)
 //   node tools/release.mjs check <lib> [--tag <tag>] [--docs <pages.json>] [--allow-unreleased]
 //                                                        every version string agrees, the CHANGELOG
 //                                                        has the entry, LICENSE and NOTICE are there;
@@ -20,7 +21,8 @@
 //                                                        Unreleased becomes the version's entry (else a
 //                                                        heading to fill in is added)
 //   node tools/release.mjs mirror <lib> <target>         writes the public mirror tree of one release
-//                                                        into <target> (a clone of the mirror)
+//                                                        into <target> (a clone of the mirror; for swift,
+//                                                        a clone of its own mirror, the package at its root)
 //
 // The release process is described in SafeSky-Network-API-Libraries-Release-SPEC-V1.md.
 
@@ -74,6 +76,10 @@ const LIBRARIES = {
   },
   swift: {
     name: 'Swift',
+    // A Swift package must sit at the root of its repository, with plain v<version> tags: Swift has its own
+    // mirror, safesky-app/safesky-network-swift, holding swift/ at its root and the shared test vectors.
+    tag: (v) => `v${v}`,
+    layout: 'root',
     sources: [
       ['Sources/SafeSkyNetwork/SafeSkyNetworkClient.swift', /safeSkyNetworkVersion = "([^"]+)"/],
       ['Tests/SafeSkyNetworkTests/ClientTests.swift', /"safesky-network-swift\/([^"]+)"/],
@@ -149,7 +155,7 @@ function version(lib) {
 }
 
 function tagOf(lib, v) {
-  return `${lib.id}/v${v}`;
+  return lib.tag ? lib.tag(v) : `${lib.id}/v${v}`;
 }
 
 // The CHANGELOG entry of a version: from its "## <version>, <date>" heading to the next heading.
@@ -267,8 +273,29 @@ function trackedFiles() {
   return out.split('\0').filter(Boolean);
 }
 
+// The files of a library with a mirror of its own (layout 'root'): its folder at the root of the mirror, the
+// shared test vectors beside it, and its install test (tools/smoke-<lib>.sh), which its release workflow runs. Returns [source path, mirror path] pairs. The mirror holds nothing else.
+function rootLayoutFiles(lib) {
+  return trackedFiles()
+    .filter((file) => file.startsWith(`${lib.id}/`) || file.startsWith('test-vectors/') || file === `tools/smoke-${lib.id}.sh`)
+    .map((file) => [file, file.startsWith(`${lib.id}/`) ? file.slice(lib.id.length + 1) : file]);
+}
+
 function mirror(lib, target) {
   if (!fs.existsSync(path.join(target, '.git'))) throw new Failure(`${target} is not a git clone of the mirror`);
+  if (lib.layout === 'root') {
+    const pairs = rootLayoutFiles(lib);
+    const keep = new Set(pairs.map(([, to]) => to));
+    const existing = execFileSync('git', ['ls-files', '-z'], { cwd: target, encoding: 'utf8' }).split('\0').filter(Boolean);
+    for (const file of existing) if (!keep.has(file)) fs.rmSync(path.join(target, file), { force: true });
+    for (const [from, file] of pairs) {
+      const to = path.join(target, file);
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.copyFileSync(path.join(ROOT, from), to);
+      fs.chmodSync(to, fs.statSync(path.join(ROOT, from)).mode);
+    }
+    return pairs.length;
+  }
   const owned = [...SHARED, `${lib.id}/`];
   const inScope = (file) => owned.some((p) => (p.endsWith('/') ? file.startsWith(p) : file === p));
 
@@ -307,6 +334,11 @@ function main(argv) {
     case 'version':
       console.log(version(library(id)));
       return 0;
+    case 'tag': {
+      const lib = library(id);
+      console.log(tagOf(lib, version(lib)));
+      return 0;
+    }
     case 'check': {
       const lib = library(id);
       const allowUnreleased = rest.includes('--allow-unreleased');
@@ -352,7 +384,7 @@ function main(argv) {
       return 0;
     }
     default:
-      console.error('usage: release.mjs list | version <lib> | check <lib> [--tag <tag>] [--docs <pages.json>] | notes <lib> [<version>] | bump <lib> <version> | mirror <lib> <target>');
+      console.error('usage: release.mjs list | version <lib> | tag <lib> | check <lib> [--tag <tag>] [--docs <pages.json>] | notes <lib> [<version>] | bump <lib> <version> | mirror <lib> <target>');
       return 2;
   }
 }

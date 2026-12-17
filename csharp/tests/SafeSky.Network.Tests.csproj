@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>SafeSky.Network.Tests</AssemblyName>
+    <RootNamespace>SafeSky.Network.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- CI runs the tests on each supported .NET with -p:TestFramework=net11.0; the library stays net10.0. -->
+    <TargetFramework Condition="'$(TestFramework)' != ''">$(TestFramework)</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../src/SafeSky.Network/SafeSky.Network.csproj" />
+  </ItemGroup>
+
+</Project>

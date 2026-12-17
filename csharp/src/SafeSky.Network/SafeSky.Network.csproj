@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>SafeSky.Network</RootNamespace>
+    <AssemblyName>SafeSky.Network</AssemblyName>
+    <PackageId>SafeSky.Network</PackageId>
+    <Version>0.3.0</Version>
+    <Authors>SafeSky</Authors>
+    <Company>SafeSky</Company>
+    <Product>SafeSky Network API client</Product>
+    <Description>Client for the SafeSky Network API: your app or device publishes its position to the SafeSky Network and shows the traffic around it.</Description>
+    <PackageProjectUrl>https://developers.safesky-network.com/docs</PackageProjectUrl>
+    <PackageTags>aviation;traffic;safesky;ads-l;general-aviation</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <Copyright>Copyright 2026 SafeSky SRL</Copyright>
+    <RepositoryUrl>https://github.com/safesky-app/safesky-network-sdk</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsPackable>true</IsPackable>
+    <!-- Debugging into the library: a symbols package beside the package, and Source Link (built into the .NET SDK)
+         pointing at the public repository's commit. The release sets ContinuousIntegrationBuild for a deterministic build. -->
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <None Include="../../NOTICE" Pack="true" PackagePath="/" />
+    <InternalsVisibleTo Include="SafeSky.Network.Tests" />
+  </ItemGroup>
+
+</Project>

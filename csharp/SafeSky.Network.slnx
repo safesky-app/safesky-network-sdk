@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SafeSky.Network/SafeSky.Network.csproj" />
+  </Folder>
+  <Project Path="tests/SafeSky.Network.Tests.csproj" />
+  <Folder Name="/examples/">
+    <Project Path="examples/DemoCircuit/DemoCircuit.csproj" />
+    <Project Path="examples/LiveCheck/LiveCheck.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,132 @@
+# Release of the Dart library, second half: in the public mirror safesky-app/safesky-network-sdk.
+#
+# Started by the tag dart/v<version> that the source repository pushes once the library passed its
+# gates there. Tests again, checks what pub.dev would receive, then publishes safesky_network to
+# pub.dev through automated publishing (OIDC, no stored token) and creates the GitHub release from
+# the CHANGELOG entry.
+#
+# Only GitHub's own actions run here. The Dart SDK comes from Google's Dart archive, checked
+# against its published SHA-256 (tools/install-dart.sh). The exchange with pub.dev is the one its
+# own setup action does: an OIDC token of this job for the audience https://pub.dev, given to
+# `dart pub token add https://pub.dev --env-var PUB_TOKEN`.
+#
+# pub.dev publishes a package's first version from a person only, never from automated publishing.
+# Until the package exists on pub.dev this workflow stops before the publication and says how to
+# publish by hand; once that is done and automated publishing is enabled, rerun the failed jobs.
+#
+# This file is written by the source repository (sdk/.github/workflows/release-dart.yml there):
+# never edit it in the mirror. pub.dev's automated publishing points at this repository, the tag
+# pattern dart/v{{version}} and the environment "pub.dev". See
+# SafeSky-Network-API-Libraries-Release-SPEC-V1.md in the source repository.
+name: Release Dart
+
+on:
+  push:
+    tags: ['dart/v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests on Dart ${{ matrix.dart }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dart: ['3.0.7', latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Dart SDK
+        run: tools/install-dart.sh ${{ matrix.dart }}
+      - working-directory: dart
+        run: |
+          dart pub get
+          dart analyze --fatal-infos
+          dart test
+
+  check:
+    name: Release check and pub.dev dry run
+    needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Dart SDK
+        run: tools/install-dart.sh latest
+      - name: Release check
+        id: check
+        run: |
+          node tools/release.mjs check dart --tag "$GITHUB_REF_NAME"
+          echo "version=${GITHUB_REF_NAME#dart/v}" >> "$GITHUB_OUTPUT"
+      - name: What pub.dev would receive
+        working-directory: dart
+        run: dart pub publish --dry-run
+      - name: The package exists on pub.dev
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' https://pub.dev/api/packages/safesky_network)
+          if [ "$status" = 404 ]; then
+            echo "::error::safesky_network is not on pub.dev yet: pub.dev takes a package's first version from a person only."
+            echo "Publish it by hand from this tag: git clone --branch $GITHUB_REF_NAME https://github.com/$GITHUB_REPOSITORY.git && cd safesky-network-sdk/dart && dart pub publish"
+            echo "Then on pub.dev: move the package to the publisher safesky.app, and enable automated publishing from GitHub Actions"
+            echo "(repository $GITHUB_REPOSITORY, tag pattern dart/v{{version}}, environment pub.dev). Then rerun the failed jobs of this run."
+            exit 1
+          fi
+          [ "$status" = 200 ] || { echo "::error::pub.dev answered $status"; exit 1; }
+
+  publish:
+    name: Publish to pub.dev
+    needs: check
+    runs-on: ubuntu-latest
+    environment: pub.dev
+    permissions:
+      id-token: write   # automated publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Dart SDK
+        run: tools/install-dart.sh latest
+      - name: Publish
+        working-directory: dart
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          if curl -fsS -o /dev/null "https://pub.dev/api/packages/safesky_network/versions/$VERSION"; then
+            echo "safesky_network $VERSION is already on pub.dev"; exit 0
+          fi
+          # Automated publishing: the OIDC token of this job, for the audience pub.dev expects.
+          PUB_TOKEN=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://pub.dev" | python3 -c 'import json,sys; print(json.load(sys.stdin)["value"])')
+          echo "::add-mask::$PUB_TOKEN"
+          export PUB_TOKEN
+          dart pub token add https://pub.dev --env-var PUB_TOKEN
+          dart pub publish --force
+
+  github-release:
+    name: GitHub release
+    needs: [check, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # the GitHub release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "the release $GITHUB_REF_NAME exists"; exit 0
+          fi
+          node tools/release.mjs notes dart "$VERSION" > "$RUNNER_TEMP/notes.md"
+          flags=""
+          case "$VERSION" in *-*) flags="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false $flags \
+            --title "Dart $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
