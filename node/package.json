@@ -1,0 +1,53 @@
+{
+  "name": "@safesky/network",
+  "version": "0.3.0",
+  "description": "Client for the SafeSky Network API: send positions and receive the traffic around them over UDP or HTTPS.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src/",
+    "index.d.ts",
+    "examples/",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "aviation",
+    "traffic",
+    "safesky",
+    "ads-l",
+    "general aviation"
+  ],
+  "author": "SafeSky SRL",
+  "license": "Apache-2.0",
+  "homepage": "https://developers.safesky-network.com/docs/libraries/node",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/safesky-app/safesky-network-sdk.git",
+    "directory": "node"
+  },
+  "bugs": {
+    "url": "https://github.com/safesky-app/safesky-network-sdk/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {}
+}

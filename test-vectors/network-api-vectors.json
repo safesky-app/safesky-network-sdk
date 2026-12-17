@@ -1,0 +1,245 @@
+{
+  "key": "ssn_test_0123456789abcdef0123456789abcdef0123456789abcdef",
+  "kid": "fWboXdH0x-xVeLTmM_AOvw",
+  "http_key_hex": "589fc9783567fed5f04bf3034143033023f83ddb79162affd3d4ae4123ac34dd",
+  "udp_key_hex": "6f200e082f617d51234fa431597c7424ec51240d7c26a4a5f1426cb48214e166",
+  "body": "{\"id\":\"OO-ABC\",\"latitude\":50.6943,\"longitude\":4.3907,\"altitude\":450,\"last_update\":1763200000,\"ground_speed\":42,\"course\":270,\"aircraft_type\":\"MOTORPLANE\",\"status\":\"AIRBORNE\"}",
+  "host": "localhost:8090",
+  "date": "2026-11-15T12:00:00.000Z",
+  "nonce": "7d2c3b0e-6c3a-4a5e-9d1f-2b4c6d8e0f13",
+  "method": "POST",
+  "path": "/v1/positions",
+  "query": "radius=20000",
+  "canonical_request": "POST\n/v1/positions\nradius=20000\nhost:localhost:8090\nx-ss-date:2026-11-15T12:00:00.000Z\nx-ss-nonce:7d2c3b0e-6c3a-4a5e-9d1f-2b4c6d8e0f13\n\n509a362c435b5462e258dd382f90cfde031f41483a5471697c10a912946be2b0",
+  "http_signature": "DmaExHQB74K0LTlugwD6198Zm7kVRk6+2QvxPv6YkqE=",
+  "udp_signature": "B352OhDPXa3mH9JvL_07ag",
+  "udp_datagrams": [
+    {
+      "name": "full",
+      "position": {
+        "id": "OO-ABC",
+        "latitude": 50.6943,
+        "longitude": 4.3907,
+        "altitude": 450,
+        "ground_speed": 42,
+        "course": 270,
+        "aircraft_type": "MOTORPLANE",
+        "status": "AIRBORNE",
+        "last_update": 1763200000,
+        "vertical_rate": -1.5,
+        "call_sign": "OO-ABC",
+        "rf_ids": [
+          "4B1A2C"
+        ],
+        "accuracy": 5,
+        "altitude_accuracy": 10
+      },
+      "text_payload": "[\"OO-ABC\",50.6943,4.3907,450,1763200000,42,270,7,\"A\",-1.5,\"OO-ABC\",[\"4B1A2C\"]]",
+      "text_signature": "72yHE9A52vfPzJEb9CBAtw",
+      "text_datagram": "SSN1 fWboXdH0x-xVeLTmM_AOvw 72yHE9A52vfPzJEb9CBAtw\n[\"OO-ABC\",50.6943,4.3907,450,1763200000,42,270,7,\"A\",-1.5,\"OO-ABC\",[\"4B1A2C\"]]",
+      "binary_payload_hex": "1f064f4f2d4142431e375618029df7b801c269184c0001a40a8c0701fff10005000a064f4f2d41424306344231413243",
+      "binary_signature_hex": "6fdf9dd79ec6dd0843e95682599c4ad5",
+      "binary_datagram_hex": "53534e327d66e85dd1f4c7ec5578b4e633f00ebf6fdf9dd79ec6dd0843e95682599c4ad51f064f4f2d4142431e375618029df7b801c269184c0001a40a8c0701fff10005000a064f4f2d41424306344231413243"
+    },
+    {
+      "name": "minimal",
+      "position": {
+        "id": "pilot-7",
+        "latitude": -33.8688,
+        "longitude": 151.2093,
+        "altitude": -12.4,
+        "ground_speed": 0,
+        "course": 0,
+        "aircraft_type": "PARA_GLIDER",
+        "status": "GROUNDED",
+        "last_update": 1763200001
+      },
+      "text_payload": "[\"pilot-7\",-33.8688,151.2093,-12.4,1763200001,0,0,2,\"G\"]",
+      "text_signature": "I_p1Xb_DbbW8VDoNRitWrw",
+      "text_datagram": "SSN1 fWboXdH0x-xVeLTmM_AOvw I_p1Xb_DbbW8VDoNRitWrw\n[\"pilot-7\",-33.8688,151.2093,-12.4,1763200001,0,0,2,\"G\"]",
+      "binary_payload_hex": "000770696c6f742d37ebd008005a20b548fff469184c01000000000200",
+      "binary_signature_hex": "e6603f5ef1a87236ed00c866c3aed94b",
+      "binary_datagram_hex": "53534e327d66e85dd1f4c7ec5578b4e633f00ebfe6603f5ef1a87236ed00c866c3aed94b000770696c6f742d37ebd008005a20b548fff469184c01000000000200"
+    }
+  ],
+  "binary_reply": {
+    "index": 1,
+    "total": 2,
+    "items": [
+      {
+        "id": "SN53B2FC82B0",
+        "latitude": 50.7,
+        "longitude": 4.4,
+        "altitude": 500,
+        "last_update": 1763200000,
+        "ground_speed": 30,
+        "course": 90,
+        "aircraft_type": "GLIDER",
+        "status": "AIRBORNE",
+        "vertical_rate": 2,
+        "call_sign": "D-1234",
+        "transponder_type": "FLARM",
+        "distance": 1200
+      },
+      {
+        "id": "4B1A2C",
+        "latitude": 50.6812345,
+        "longitude": 4.3501234,
+        "altitude": -5,
+        "last_update": 1763199990,
+        "ground_speed": 0,
+        "course": 0,
+        "aircraft_type": "PARA_GLIDER",
+        "status": "GROUNDED"
+      }
+    ],
+    "hex": "53534e32010102020c534e353342324643383242301e3834c0029f630001f469184c00012c038401010f0014000004b006442d3132333405464c41524d063442314132431e3557b90297c6b2fffb69184bf600000000020000"
+  },
+  "binary_refusal": {
+    "status": 422,
+    "reason": "units",
+    "field": "altitude",
+    "message": "Altitude is in metres above mean sea level, between -500 and 15000.",
+    "hex": "53534e320201a605756e69747308616c7469747564650043416c74697475646520697320696e206d65747265732061626f7665206d65616e20736561206c6576656c2c206265747765656e202d35303020616e642031353030302e"
+  },
+  "text_reply": {
+    "datagram": "SSN1 OK 1/2\n[[\"SN53B2FC82B0\",50.7,4.4,500,1763200000,30,90,1,\"A\",2,\"D-1234\",\"FLARM\",1200],[\"4B1A2C\",50.6812345,4.3501234,-5,1763199990,0,0,2,\"G\",null,null,null,null]]",
+    "items": [
+      {
+        "id": "SN53B2FC82B0",
+        "latitude": 50.7,
+        "longitude": 4.4,
+        "altitude": 500,
+        "last_update": 1763200000,
+        "ground_speed": 30,
+        "course": 90,
+        "aircraft_type": "GLIDER",
+        "status": "AIRBORNE",
+        "vertical_rate": 2,
+        "call_sign": "D-1234",
+        "transponder_type": "FLARM",
+        "distance": 1200
+      },
+      {
+        "id": "4B1A2C",
+        "latitude": 50.6812345,
+        "longitude": 4.3501234,
+        "altitude": -5,
+        "last_update": 1763199990,
+        "ground_speed": 0,
+        "course": 0,
+        "aircraft_type": "PARA_GLIDER",
+        "status": "GROUNDED"
+      }
+    ]
+  },
+  "binary_advisory_reply": {
+    "index": 1,
+    "total": 1,
+    "items": [
+      {
+        "id": "SN53B2FC82B0",
+        "latitude": 50.7,
+        "longitude": 4.4,
+        "altitude": 500,
+        "last_update": 1763200000,
+        "ground_speed": 30,
+        "course": 90,
+        "aircraft_type": "GLIDER",
+        "status": "AIRBORNE",
+        "vertical_rate": 2,
+        "call_sign": "D-1234",
+        "transponder_type": "FLARM",
+        "distance": 1200
+      },
+      {
+        "id": "SA0F1E2D3C4B",
+        "latitude": 50.71,
+        "longitude": 4.42,
+        "altitude": 120,
+        "last_update": 1763199995,
+        "ground_speed": 0,
+        "course": 0,
+        "aircraft_type": "UAV",
+        "status": "AIRBORNE",
+        "call_sign": "Bridge",
+        "transponder_type": "ADVISORY",
+        "distance": 2500,
+        "advisory": {
+          "radius": 450
+        }
+      },
+      {
+        "id": "3C6544",
+        "latitude": 50.69,
+        "longitude": 4.38,
+        "altitude": 900,
+        "last_update": 1763199998,
+        "ground_speed": 55,
+        "course": 180,
+        "aircraft_type": "MOTORPLANE",
+        "status": "AIRBORNE",
+        "vertical_rate": -1,
+        "call_sign": "OO-XYZ",
+        "transponder_type": "ADSB",
+        "distance": 700
+      }
+    ],
+    "hex": "53534e32010101030c534e353342324643383242301e3834c0029f630001f469184c00012c038401010f0014000004b006442d3132333405464c41524d0c5341304631453244334334421e39bb6002a27040007869184bfb0000000005011d000009c4064272696467650841445649534f525901c2063343363534341e36ae20029c55c0038469184bfe0226070807010ffff6000002bc064f4f2d58595a0441445342"
+  },
+  "text_advisory_reply": {
+    "datagram": "SSN1 OK 1/1\n[[\"SN53B2FC82B0\",50.7,4.4,500,1763200000,30,90,1,\"A\",2,\"D-1234\",\"FLARM\",1200],[\"SA0F1E2D3C4B\",50.71,4.42,120,1763199995,0,0,5,\"A\",null,\"Bridge\",\"ADVISORY\",2500,450],[\"3C6544\",50.69,4.38,900,1763199998,55,180,7,\"A\",-1,\"OO-XYZ\",\"ADSB\",700]]",
+    "items": [
+      {
+        "id": "SN53B2FC82B0",
+        "latitude": 50.7,
+        "longitude": 4.4,
+        "altitude": 500,
+        "last_update": 1763200000,
+        "ground_speed": 30,
+        "course": 90,
+        "aircraft_type": "GLIDER",
+        "status": "AIRBORNE",
+        "vertical_rate": 2,
+        "call_sign": "D-1234",
+        "transponder_type": "FLARM",
+        "distance": 1200
+      },
+      {
+        "id": "SA0F1E2D3C4B",
+        "latitude": 50.71,
+        "longitude": 4.42,
+        "altitude": 120,
+        "last_update": 1763199995,
+        "ground_speed": 0,
+        "course": 0,
+        "aircraft_type": "UAV",
+        "status": "AIRBORNE",
+        "call_sign": "Bridge",
+        "transponder_type": "ADVISORY",
+        "distance": 2500,
+        "advisory": {
+          "radius": 450
+        }
+      },
+      {
+        "id": "3C6544",
+        "latitude": 50.69,
+        "longitude": 4.38,
+        "altitude": 900,
+        "last_update": 1763199998,
+        "ground_speed": 55,
+        "course": 180,
+        "aircraft_type": "MOTORPLANE",
+        "status": "AIRBORNE",
+        "vertical_rate": -1,
+        "call_sign": "OO-XYZ",
+        "transponder_type": "ADSB",
+        "distance": 700
+      }
+    ]
+  },
+  "text_refusal": {
+    "datagram": "SSN1 ERR\n{\"reason\":\"units\",\"field\":\"altitude\",\"message\":\"Altitude is in metres above mean sea level, between -500 and 15000.\"}"
+  }
+}

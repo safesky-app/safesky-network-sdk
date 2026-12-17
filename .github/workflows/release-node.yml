@@ -1,0 +1,100 @@
+# Release of the Node.js library, second half: in the public mirror safesky-app/safesky-network-sdk.
+#
+# Started by the tag node/v<version> that the source repository pushes once the library passed
+# its gates there. Tests again, packs, installs the package in an empty project, then publishes
+# @safesky/network to npm through trusted publishing (OIDC, no stored token) with provenance, and
+# creates the GitHub release from the CHANGELOG entry.
+#
+# This file is written by the source repository (sdk/.github/workflows/release-node.yml there):
+# never edit it in the mirror. The npm trusted publisher points at this file and at the
+# environment "npm". See SafeSky-Network-API-Libraries-Release-SPEC-V1.md in the source repository.
+name: Release Node.js
+
+on:
+  push:
+    tags: ['node/v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests on Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['18', '20', '22', '24']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+      - working-directory: node
+        run: node --test
+
+  publish:
+    name: Publish to npm
+    needs: test
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write   # the GitHub release
+      id-token: write   # trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - name: npm 11.15 or later (trusted publishing, staged publishing)
+        run: |
+          npm install -g npm@^11.15.0
+          npm --version
+      - name: Release check
+        run: node tools/release.mjs check node --tag "$GITHUB_REF_NAME"
+      - name: Pack and install in an empty project
+        id: pack
+        run: |
+          version="${GITHUB_REF_NAME#node/v}"
+          npm pack ./node --pack-destination "$RUNNER_TEMP"
+          tarball="$RUNNER_TEMP/safesky-network-$version.tgz"
+          node tools/smoke-node.mjs "$tarball"
+          node tools/release.mjs notes node "$version" > "$RUNNER_TEMP/notes.md"
+          case "$version" in *-*) dist_tag=next ;; *) dist_tag=latest ;; esac
+          {
+            echo "version=$version"
+            echo "tarball=$tarball"
+            echo "dist_tag=$dist_tag"
+          } >> "$GITHUB_OUTPUT"
+      - name: Publish
+        env:
+          VERSION: ${{ steps.pack.outputs.version }}
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+          DIST_TAG: ${{ steps.pack.outputs.dist_tag }}
+          MODE: ${{ vars.NPM_PUBLISH_MODE }}
+          # Only for the very first version, before the trusted publisher exists; then deleted.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ "$(npm view "@safesky/network@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
+            echo "@safesky/network@$VERSION is already on npm"; exit 0
+          fi
+          if [ "$MODE" = "stage" ]; then
+            npm stage publish "$TARBALL" --tag "$DIST_TAG" --access public
+            echo "::notice::@safesky/network@$VERSION is staged: a maintainer approves it on npmjs.com (Staged Packages) with 2FA"
+          else
+            npm publish "$TARBALL" --tag "$DIST_TAG" --access public --provenance
+          fi
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.pack.outputs.version }}
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$TARBALL" --clobber
+          else
+            flags=""
+            case "$VERSION" in *-*) flags="--prerelease" ;; esac
+            gh release create "$GITHUB_REF_NAME" "$TARBALL" --verify-tag --latest=false $flags \
+              --title "Node.js $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
