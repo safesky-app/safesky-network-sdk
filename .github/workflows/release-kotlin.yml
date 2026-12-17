@@ -1,0 +1,175 @@
+# Release of the Kotlin library and its Android library, second half: in the public mirror
+# safesky-app/safesky-network-sdk.
+#
+# Started by the tag kotlin/v<version> that the source repository pushes once the library passed
+# its gates there. Tests again (the Android library included: the runner has the Android SDK and
+# the build refuses to leave the library out), builds the release as Maven Central receives it
+# (the core and the Android library, their sources and javadoc jars and poms, published into a
+# folder), uses it from a new Kotlin project and a new Android library module, then signs it and
+# publishes both to Maven Central in one deployment through the Central Portal (environment
+# "maven": a maintainer approves), waits until repo1.maven.org serves them and uses them from
+# there, and creates the GitHub release from the CHANGELOG entry.
+#
+# Only GitHub's own actions run here. Maven Central has no trusted publishing: the Central Portal
+# user token and the signing key are the secrets of the environment "maven", read by the job
+# "publish" only, and given to tools/publish-maven-central.sh, which does what the portal's
+# publisher API documents (one signed, checksummed bundle, validated and published by the portal).
+# Gradle comes from services.gradle.org (tools/install-gradle.sh, checked against its SHA-256).
+#
+# This file is written by the source repository (sdk/.github/workflows/release-kotlin.yml there):
+# never edit it in the mirror. See SafeSky-Network-API-Libraries-Release-SPEC-V1.md in the source repository.
+name: Release Kotlin
+
+on:
+  push:
+    tags: ['kotlin/v*']
+
+permissions:
+  contents: read
+
+env:
+  GRADLE_VERSION: '8.10'
+
+jobs:
+  test:
+    name: Tests on Java ${{ matrix.java }}, Android included
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        java: ['17', '21']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - name: Gradle
+        run: tools/install-gradle.sh "$GRADLE_VERSION"
+      - name: Android SDK components (compileSdk 35, build tools 34)
+        run: |
+          [ -n "${ANDROID_HOME:-}" ] || { echo "::error::the runner has no Android SDK (ANDROID_HOME)"; exit 1; }
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;34.0.0" > /dev/null
+      - working-directory: kotlin
+        run: gradle --console=plain test -PrequireAndroid
+
+  build:
+    name: Build and install test
+    needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Gradle
+        run: tools/install-gradle.sh "$GRADLE_VERSION"
+      - name: Android SDK components (compileSdk 35, build tools 34)
+        run: |
+          [ -n "${ANDROID_HOME:-}" ] || { echo "::error::the runner has no Android SDK (ANDROID_HOME)"; exit 1; }
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;34.0.0" > /dev/null
+      - name: Release check
+        run: node tools/release.mjs check kotlin --tag "$GITHUB_REF_NAME"
+      - name: The release folder, then a new Kotlin project and a new Android module using it
+        id: build
+        run: |
+          version="${GITHUB_REF_NAME#kotlin/v}"
+          (cd kotlin && gradle --console=plain -q publishAllPublicationsToBundleRepository -PbundleDir="$RUNNER_TEMP/release/bundle" -PrequireAndroid)
+          tools/smoke-kotlin.sh "$version" "$RUNNER_TEMP/release/bundle"
+          node tools/release.mjs notes kotlin "$version" > "$RUNNER_TEMP/release/notes.md"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish to Maven Central
+    needs: build
+    runs-on: ubuntu-latest
+    environment: maven
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+      - name: Sign, upload, wait for the portal to validate and publish
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          MAVEN_GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          tools/publish-maven-central.sh "$RUNNER_TEMP/release/bundle" "Kotlin and Android $VERSION" \
+            "safesky-network-kotlin:$VERSION" "safesky-network-android:$VERSION"
+
+  verify:
+    name: Used from Maven Central
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Gradle
+        run: tools/install-gradle.sh "$GRADLE_VERSION"
+      - name: Wait for repo1.maven.org to serve both, then a new Kotlin project and a new Android module using them
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          # A published deployment reaches repo1.maven.org within the hour, usually in minutes; the search index follows later.
+          served() {
+            for artifact in safesky-network-kotlin safesky-network-android; do
+              curl -fsSI "https://repo1.maven.org/maven2/app/safesky/$artifact/$VERSION/$artifact-$VERSION.pom" > /dev/null 2>&1 || return 1
+            done
+          }
+          for _ in $(seq 1 90); do
+            if served; then
+              tools/smoke-kotlin.sh "$VERSION"
+              exit 0
+            fi
+            sleep 60
+          done
+          echo "::error::repo1.maven.org does not serve safesky-network-kotlin and safesky-network-android $VERSION after 90 minutes: look at https://central.sonatype.com/publishing/deployments"
+          exit 1
+
+  github-release:
+    name: GitHub release
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # the GitHub release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          bundle="$RUNNER_TEMP/release/bundle/app/safesky"
+          files=("$bundle"/safesky-network-kotlin/"$VERSION"/*.jar "$bundle"/safesky-network-kotlin/"$VERSION"/*.pom
+                 "$bundle"/safesky-network-android/"$VERSION"/*.aar "$bundle"/safesky-network-android/"$VERSION"/*.jar "$bundle"/safesky-network-android/"$VERSION"/*.pom)
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            flags=""
+            case "$VERSION" in *-*) flags="--prerelease" ;; esac
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag --latest=false $flags \
+              --repo "$GITHUB_REPOSITORY" --title "Kotlin $VERSION" --notes-file "$RUNNER_TEMP/release/notes.md"
+          fi

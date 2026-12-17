@@ -100,7 +100,9 @@ jobs:
         run: |
           listed() {
             curl -fsS https://api.nuget.org/v3-flatcontainer/safesky.network/index.json 2> /dev/null \
-              | python3 -c 'import json,sys; sys.exit(0 if sys.argv[1].lower() in json.load(sys.stdin)["versions"] else 1)' "$VERSION"
+              | python3 -c 'import json,sys
+          try: sys.exit(0 if sys.argv[1].lower() in json.load(sys.stdin)["versions"] else 1)
+          except ValueError: sys.exit(1)' "$VERSION"
           }
           if listed; then echo "SafeSky.Network $VERSION is already on nuget.org"; exit 0; fi
           if [ -z "$NUGET_USER" ]; then
@@ -144,7 +146,9 @@ jobs:
           # nuget.org validates and indexes a new package before serving it: usually a few minutes.
           for i in $(seq 1 40); do
             if curl -fsS https://api.nuget.org/v3-flatcontainer/safesky.network/index.json 2> /dev/null \
-              | python3 -c 'import json,sys; sys.exit(0 if sys.argv[1].lower() in json.load(sys.stdin)["versions"] else 1)' "$VERSION"; then
+              | python3 -c 'import json,sys
+          try: sys.exit(0 if sys.argv[1].lower() in json.load(sys.stdin)["versions"] else 1)
+          except ValueError: sys.exit(1)' "$VERSION"; then
               tools/smoke-csharp.sh "$VERSION"
               exit 0
             fi
