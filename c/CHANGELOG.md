@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1, 17 December 2026
+
+* The description of `libssnet.pc` says what your app or device does with it: it publishes its position to the SafeSky Network and shows the traffic around it.
+
 ## 0.3.0, 17 December 2026
 
 First public version.

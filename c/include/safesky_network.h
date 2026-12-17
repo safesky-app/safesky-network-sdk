@@ -28,7 +28,7 @@
 extern "C" {
 #endif
 
-#define SSN_VERSION "0.3.0"
+#define SSN_VERSION "0.3.1"
 #define SSN_USER_AGENT "safesky-network-c/" SSN_VERSION
 #define SSN_ALGORITHM "SS-HMAC-SHA256-V1"
 

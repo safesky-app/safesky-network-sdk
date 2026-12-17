@@ -3,8 +3,8 @@ libdir=${prefix}/lib
 includedir=${prefix}/include
 
 Name: libssnet
-Description: Client for the SafeSky Network API: send positions and receive the traffic around them over UDP or HTTPS.
+Description: Client for the SafeSky Network API: your app or device publishes its position to the SafeSky Network and shows the traffic around it.
 URL: https://developers.safesky-network.com/docs
-Version: 0.3.0
+Version: 0.3.1
 Cflags: -I${includedir}
 Libs: -L${libdir} -lssnet @LIBS@
